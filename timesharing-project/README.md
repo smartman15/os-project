@@ -78,6 +78,7 @@ timesharing-project/
 │   └── Makefile
 ├── userspace/
 │   ├── timesharing_ctl.c
+│   ├── test_timesharing.c
 │   ├── timesharing_ioctl.h
 │   └── Makefile
 └── README.md
@@ -181,3 +182,47 @@ timesharing: module unloaded
 - **`open /dev/timesharing: Permission denied`**: Run `./timesharing_ctl` with `sudo`.
 - **`insmod: ERROR: could not insert module ... Invalid module format`**: Rebuild the module against the currently running kernel headers (`linux-headers-$(uname -r)`).
 - **`rmmod: ERROR: Module timesharing_lkm is in use`**: Ensure `timesharing_ctl` has exited and closed `/dev/timesharing` first.
+
+---
+
+## 21. Automated Test Suite (`test_timesharing`)
+
+`userspace/test_timesharing.c` is an automated user-space test suite that verifies `/dev/timesharing` via `ioctl()` commands (`START`, `STOP`, `STATUS`, and invalid command handling) — **not** via custom system calls.
+
+### Prerequisites
+
+- `timesharing_lkm.ko` must be built and loaded (`sudo insmod timesharing_lkm.ko`).
+- No interactive `timesharing_ctl` instance should be running at the same time.
+- Run with `sudo` so `/dev/timesharing` can be opened.
+
+### Build & Run
+
+```bash
+cd timesharing-project/userspace
+make
+sudo ./test_timesharing
+```
+
+### Example Output
+
+```text
+=== Time-Sharing LKM ioctl() Test Suite ===
+Device: /dev/timesharing
+
+[PASS] Open /dev/timesharing (opened O_RDWR)
+[PASS] Initial STATUS == STOPPED (running=0)
+[PASS] START simulation (ioctl START returned 0)
+[PASS] STATUS after START == RUNNING (running=1, active_thread=0)
+[PASS] Repeated START (idempotent, no reset) (running=1, total_count 2 -> 2)
+[PASS] Round Robin sequence 0 -> 1 -> 2 -> 0 (observed 0 -> 1 -> 2 -> 0 in 3050 ms)
+[PASS] All 3 threads exec_count[] > 0 (Counts=[10, 10, 10])
+[PASS] STOP simulation (ioctl STOP returned 0)
+[PASS] STATUS after STOP == STOPPED (running=0)
+[PASS] Repeated STOP (idempotent) (ioctl STOP returned 0)
+[PASS] Invalid ioctl returns ENOTTY (errno == ENOTTY)
+
+=== Test Summary ===
+PASS: 11 | FAIL: 0
+```
+
+After the test suite finishes, you can run `sudo ./timesharing_ctl` interactively, stop it with `Ctrl+C`, and unload the module with `sudo rmmod timesharing_lkm`.
