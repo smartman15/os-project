@@ -128,7 +128,7 @@ static long timesharing_ioctl(struct file *file, unsigned int cmd, unsigned long
 		ts_state.sim_running = 0;
 		spin_unlock_irqrestore(&ts_state.state_lock, flags);
 
-		del_timer_sync(&ts_state.rr_timer);
+		timer_delete_sync(&ts_state.rr_timer);
 		wake_up_interruptible(&ts_state.rr_wq);
 		pr_info("timesharing: simulation STOPPED\n");
 		break;
@@ -231,7 +231,6 @@ err_stop_workers:
 			ts_state.workers[i] = NULL;
 		}
 	}
-err_class_destroy:
 	class_destroy(ts_state.dev_class);
 err_cdev_del:
 	cdev_del(&ts_state.cdev);
@@ -249,7 +248,7 @@ static void __exit timesharing_exit(void)
 	ts_state.sim_running = 0;
 	spin_unlock_irqrestore(&ts_state.state_lock, flags);
 
-	del_timer_sync(&ts_state.rr_timer);
+	timer_delete_sync(&ts_state.rr_timer);
 	wake_up_interruptible(&ts_state.rr_wq);
 
 	for (i = 0; i < TIMESHARING_NUM_THREADS; i++) {
