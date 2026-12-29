@@ -1,1 +1,0 @@
-trying to use git on ubuntu
